@@ -10,7 +10,7 @@ const QUESTIONS = vm.runInNewContext(match[1]);
 function shuffleArray(items) { const a=[...items]; for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
 function makeRoundQuestion(source) { const options=shuffleArray(source.o.map((text,index)=>({text,index}))); return {...source,o:options.map(x=>x.text),a:options.findIndex(x=>x.index===source.a)}; }
 test('all questions have four distinct options and a valid answer',()=>{
-  assert.equal(QUESTIONS.length,45);
+  assert.equal(QUESTIONS.length,200);
   assert.ok(QUESTIONS.length >= 3 * 15, 'question bank must contain at least two full sets');
   for(const q of QUESTIONS){assert.equal(q.o.length,4);assert.equal(new Set(q.o).size,4);assert.ok(Number.isInteger(q.a)&&q.a>=0&&q.a<4);}
 });
