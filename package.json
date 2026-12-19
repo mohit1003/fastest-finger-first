@@ -4,7 +4,16 @@
   "private": true,
   "description": "Live team-based fastest-finger quiz game",
   "main": "server.js",
-  "scripts": {"start": "node server.js", "dev": "node server.js"},
-  "dependencies": {"express": "^4.21.2", "socket.io": "^4.8.1"},
-  "engines": {"node": ">=18"}
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }

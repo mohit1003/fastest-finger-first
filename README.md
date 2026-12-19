@@ -5,13 +5,13 @@ A live Hindi nostalgia quiz for a family gathering. Built with Node.js, Express 
 ## Game flow
 - Host signs in with a fixed PIN configured through `HOST_PIN`.
 - Host creates a room and opens the separate TV display page.
-- Participants scan the QR code or open the join link, enter their name, and are automatically assigned to a balanced team.
+- Participants scan the QR code or open the join link and compete individually.
 - The quiz contains 15 moderately challenging Hindi film, song and TV nostalgia questions.
 - Every question has a 20-second server-side timer. Players can submit one answer per question.
-- Every correct answer earns that player one point and adds one point to their team. Wrong answers do not earn points.
+- Every correct answer earns that player one point. The answer choices are shuffled for every question, so the correct answer is not fixed to option A. Wrong answers do not earn points.
 - When 20 seconds expire, answers lock and the correct option plus explanation are revealed automatically.
-- After the final question, the screen shows the individual leaderboard, top three and team totals.
-- Questions are shuffled for every new game and whenever the host resets. Reset keeps the joined players, clears all scores and returns to the lobby.
+- After the final question, the screen shows the individual leaderboard and top three.
+- Questions and answer options are shuffled for every new game and whenever the host resets. Disconnected players are removed immediately and can rejoin with the same name; new players may also join before the game finishes. The server synchronizes the countdown and holds a short start buffer so connected screens receive the question before the 20-second clock begins. Reset keeps the joined players, clears all scores and returns to the lobby.
 - Optional original synthesized quiz-show sounds play at question start, during the final five seconds and on answer reveal. They are not the official KBC audio; each device must enable sound once because browsers block autoplay.
 
 ## Run locally
