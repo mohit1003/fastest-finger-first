@@ -10,7 +10,8 @@ const QUESTIONS = vm.runInNewContext(match[1]);
 function shuffleArray(items) { const a=[...items]; for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
 function makeRoundQuestion(source) { const options=shuffleArray(source.o.map((text,index)=>({text,index}))); return {...source,o:options.map(x=>x.text),a:options.findIndex(x=>x.index===source.a)}; }
 test('all questions have four distinct options and a valid answer',()=>{
-  assert.equal(QUESTIONS.length,15);
+  assert.equal(QUESTIONS.length,45);
+  assert.ok(QUESTIONS.length >= 3 * 15, 'question bank must contain at least two full sets');
   for(const q of QUESTIONS){assert.equal(q.o.length,4);assert.equal(new Set(q.o).size,4);assert.ok(Number.isInteger(q.a)&&q.a>=0&&q.a<4);}
 });
 test('option shuffling preserves the correct answer and moves its position',()=>{
@@ -37,15 +38,21 @@ test('server controls the start/end window and answer validation',()=>{
   assert.match(source,/clock:sync/);
 });
 test('room capacity supports at least 30 players',()=>assert.match(source,/r\.players\.size>=60/));
-test('host can restart the same room from question one without reshuffling its order',()=>{
-  assert.match(source,/s\.on\('host:restart'/);
-  assert.match(source,/r\.round=0;[\s\S]*?for\(const p of r\.players\.values\(\)\)p\.score=0;startRound\(r\)/);
-  assert.doesNotMatch(source.match(/s\.on\('host:restart',[\s\S]*?\n/)[0],/questionOrder=shuffledQuestions/);
+test('host reset and restart choose a fresh 15-question set excluding the previous set',()=>{
+  assert.match(source,/function shuffledQuestions\(exclude=\[\]\)/);
+  assert.match(source,/QUESTIONS_PER_GAME=15/);
+  assert.match(source,/r\.questionOrder=shuffledQuestions\(\[\.\.\.r\.questionOrder,\.\.\.r\.usedQuestionIds\]\)/);
+  assert.match(source,/r\.usedQuestionIds=new Set\(\)/);
+  assert.match(source,/total:QUESTIONS_PER_GAME/);
+  assert.match(source,/r\.round===QUESTIONS_PER_GAME-1/);
 });
-test('host can repeat only a timed-out question and keep its existing question/options',()=>{
-  assert.match(source,/s\.on\('host:repeat',cb=>\{[\s\S]*?r\.answer\?\.reason!=='timeout'[\s\S]*?startRound\(r,\{reuseQuestion:true\}\)/);
-  assert.match(source,/if\(!reuseQuestion\|\|!r\.currentQuestion\)r\.currentQuestion=makeRoundQuestion/);
-  assert.match(source,/r\.attempt=\(r\.attempt\|\|0\)\+1/);
+
+test('host repeat replaces timed-out question with a fresh unused question and preserves round',()=>{
+  assert.match(source,/s\.on\('host:repeat',cb=>\{[\s\S]*?r\.answer\?\.reason!=='timeout'/);
+  assert.match(source,/const reserved=new Set\(r\.questionOrder\)/);
+  assert.match(source,/!r\.usedQuestionIds\.has\(i\)&&!reserved\.has\(i\)/);
+  assert.match(source,/r\.questionOrder\[r\.round\]=available\[crypto\.randomInt\(available\.length\)\];startRound\(r\)/);
+  assert.match(source,/r\.usedQuestionIds\.add\(r\.questionOrder\[r\.round\]\)/);
 });
 
 test('player reconnect restores the same identity and submitted-answer state',()=>{
