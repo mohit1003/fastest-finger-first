@@ -29,6 +29,19 @@ s.on('host:resume',({token},cb=()=>{})=>{if(!hostSessions.has(token))return cb({
 s.on('host:create',({token,hostName},cb=()=>{})=>{if(!hostSessions.has(token))return cb({ok:false,error:'पहले होस्ट PIN से लॉगिन करें।'});let c=makeCode();while(rooms.has(c))c=makeCode();const r={code:c,hostId:s.id,hostToken:token,hostName:hostName||'Host',hostConnected:true,status:'lobby',round:0,questionOrder:shuffledQuestions(),players:new Map(),attempted:new Set(),winner:null,answer:null,timer:null,timerEndsAt:null};rooms.set(c,r);s.join(c);s.data={code:c,role:'host',hostToken:token};cb({ok:true,code:c,state:pub(r)});emitRoom(r)});
 s.on('display:join',({code:c})=>{const r=rooms.get((c||'').toUpperCase());if(r){s.join(r.code);s.emit('state',pub(r))}});
 s.on('join',({code:c,name},cb=()=>{})=>{const r=rooms.get((c||'').toUpperCase());if(!r)return cb({ok:false,error:'यह गेम कोड नहीं मिला।'});if(r.status!=='lobby')return cb({ok:false,error:'गेम शुरू हो चुका है; अब शामिल नहीं हो सकते।'});if(!name||!name.trim())return cb({ok:false,error:'अपना नाम लिखें।'});if(r.players.size>=60)return cb({ok:false,error:'इस गेम में अधिकतम 60 खिलाड़ी जुड़ सकते हैं।'});const clean=name.trim().slice(0,24);if([...r.players.values()].some(p=>p.name.toLowerCase()===clean.toLowerCase()))return cb({ok:false,error:'यह नाम पहले से लिया गया है। कोई दूसरा नाम लिखें।'});const p={id:s.id,name:clean,online:true,score:0};r.players.set(s.id,p);s.join(r.code);s.data={code:r.code,role:'player'};cb({ok:true,code:r.code,state:pub(r)});emitRoom(r)});
+s.on('host:end',(cb=()=>{})=>{
+const r=rooms.get(s.data.code);
+if(!isHost(s,r))return cb({ok:false,error:'केवल होस्ट गेम समाप्त कर सकता है।'});
+clearTimeout(r.timer);
+r.timer=null;
+r.timerEndsAt=null;
+io.to(r.code).emit('session:ended',{message:'होस्ट ने गेम सेशन समाप्त कर दिया है।'});
+io.in(r.code).socketsLeave(r.code);
+rooms.delete(r.code);
+s.leave(r.code);
+s.data={role:'host-auth',hostToken:s.data.hostToken};
+cb({ok:true});
+});
 s.on('host:reset',()=>{const r=rooms.get(s.data.code);if(!isHost(s,r))return;clearTimeout(r.timer);r.status='lobby';r.round=0;r.questionOrder=shuffledQuestions();r.answer=null;r.timerEndsAt=null;r.winner=null;r.attempted=new Set();for(const p of r.players.values())p.score=0;emitRoom(r)});
 s.on('host:start',()=>{const r=rooms.get(s.data.code);if(!isHost(s,r)||r.status!=='lobby'||!r.players.size)return;startRound(r)});
 s.on('answer',({index},cb=()=>{})=>{const r=rooms.get(s.data.code),p=r?.players.get(s.id);if(!r||!p||r.status!=='question'||Date.now()>r.timerEndsAt||!Number.isInteger(index)||index<0||index>3)return cb({ok:false,error:'जवाब स्वीकार नहीं हुआ।'});if(r.attempted.has(s.id))return cb({ok:false,error:'इस सवाल के लिए आपका जवाब दर्ज हो चुका है।'});r.attempted.add(s.id);const correct=index===QUESTIONS[r.questionOrder[r.round]].a;if(correct){p.score++;r.winner=p.name;clearTimeout(r.timer);const q=QUESTIONS[r.questionOrder[r.round]];r.status='revealed';r.timerEndsAt=null;r.answer={correctIndex:q.a,explanation:q.why,reason:'fastest',winner:p.name};}cb({ok:true,correct});emitRoom(r)});
