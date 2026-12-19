@@ -22,8 +22,11 @@ test('question order is a permutation with no duplicates',()=>{
   const order=shuffleArray(QUESTIONS.map((_,i)=>i));
   assert.equal(order.length,QUESTIONS.length);assert.equal(new Set(order).size,QUESTIONS.length);assert.equal(JSON.stringify([...order].sort((a,b)=>a-b)),JSON.stringify(QUESTIONS.map((_,i)=>i)));
 });
-test('disconnect removes the player and active games accept new joins',()=>{
-  assert.match(source,/r\.players\.delete\(s\.id\)/);
+test('disconnect preserves player identity and active games accept new joins',()=>{
+  assert.match(source,/p\.online=false/);
+  assert.match(source,/s\.on\('player:resume'/);
+  assert.match(source,/r\.players\.get\(s\.data\.playerToken\)/);
+  assert.doesNotMatch(source,/r\.players\.delete\(s\.id\)/);
   assert.match(source,/if\(r\.status==='finished'\)return cb/);
   assert.doesNotMatch(source,/r\.status!=='lobby'\)return cb\(\{ok:false,error:'गेम शुरू हो चुका है/);
 });
@@ -34,3 +37,19 @@ test('server controls the start/end window and answer validation',()=>{
   assert.match(source,/clock:sync/);
 });
 test('room capacity supports at least 30 players',()=>assert.match(source,/r\.players\.size>=60/));
+test('host can restart the same room from question one without reshuffling its order',()=>{
+  assert.match(source,/s\.on\('host:restart'/);
+  assert.match(source,/r\.round=0;[\s\S]*?for\(const p of r\.players\.values\(\)\)p\.score=0;startRound\(r\)/);
+  assert.doesNotMatch(source.match(/s\.on\('host:restart',[\s\S]*?\n/)[0],/questionOrder=shuffledQuestions/);
+});
+test('host can repeat only a timed-out question and keep its existing question/options',()=>{
+  assert.match(source,/s\.on\('host:repeat',cb=>\{[\s\S]*?r\.answer\?\.reason!=='timeout'[\s\S]*?startRound\(r,\{reuseQuestion:true\}\)/);
+  assert.match(source,/if\(!reuseQuestion\|\|!r\.currentQuestion\)r\.currentQuestion=makeRoundQuestion/);
+  assert.match(source,/r\.attempt=\(r\.attempt\|\|0\)\+1/);
+});
+
+test('player reconnect restores the same identity and submitted-answer state',()=>{
+  assert.match(source,/p\.id=s\.id;p\.online=true;s\.join\(r\.code\)/);
+  assert.match(source,/answered:r\.attempted\.has\(playerToken\)/);
+  assert.match(source,/r\.attempted\.add\(s\.data\.playerToken\)/);
+});

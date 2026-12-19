@@ -46,3 +46,11 @@ Open `http://localhost:3000` on the host laptop. The host PIN is the value assig
 - Set `HOST_PIN` as a server environment variable. Do not put it in frontend code or commit it to source control.
 - Rooms and scores are held in memory and are lost if the server restarts.
 - Use HTTPS for a public event deployment.
+
+
+### Player reconnect recovery
+- Each participant receives a browser-stored session token tied to their room and name.
+- Temporary Socket.IO disconnects mark the player offline but preserve their score and submitted-answer state.
+- On reconnection, page visibility return, or page reload through the join URL, the same player session is restored and the latest server game state is loaded.
+- A player who already submitted an answer cannot submit a second answer for the same attempt after reconnecting.
+- Room state is still held in server memory; a Render service restart or room deletion ends the session.
