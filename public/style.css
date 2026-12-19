@@ -15,3 +15,71 @@
   opacity: .55;
   cursor: wait;
 }
+
+
+/* Refined typography: slightly larger and easier to read, without oversized UI */
+body { font-size: 16px; }
+.btn, .share { font-size: 15px; }
+.intro { font-size: 18px; }
+.note, .waiting p { font-size: 15px; }
+.roomcode { font-size: 13px; }
+.question {
+  font-size: clamp(25px, 4.2vw, 37px);
+  line-height: 1.6;
+}
+.answer {
+  font-size: 17px;
+  line-height: 1.55;
+  padding: 18px 16px;
+  min-height: 68px;
+}
+.answer .letter {
+  width: 27px;
+  height: 27px;
+  font-size: 12px;
+}
+.answer-result {
+  font-size: 16px;
+  line-height: 1.7;
+}
+.reveal-heading { font-size: 28px; }
+.leaderboard h3 { font-size: 18px; }
+.rank-row, .podium-row { font-size: 15px; }
+.rank-row strong, .podium-row strong { font-size: 19px; }
+.display-mode .question {
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 1.55;
+}
+@media (max-width: 600px) {
+  .intro { font-size: 16px; }
+  .question { font-size: clamp(24px, 6vw, 29px); }
+  .answer {
+    font-size: 16px;
+    line-height: 1.55;
+    min-height: 60px;
+    padding: 16px 15px;
+  }
+  .answer-result { font-size: 15px; }
+  .display-mode .question { font-size: clamp(27px, 7vw, 36px); }
+}
+
+
+/* Host-controlled shared text/UI scale. The host slider itself remains compact. */
+.font-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--green);
+  font: 600 12px 'Noto Sans Devanagari';
+  background: #fffefa;
+}
+.font-control input { width: 112px; accent-color: var(--green); cursor: pointer; }
+.font-control output { min-width: 38px; font: 700 12px 'DM Sans'; font-variant-numeric: tabular-nums; }
+@media(max-width:600px) {
+  .font-control { width: 100%; justify-content: space-between; }
+  .font-control input { flex: 1; max-width: 150px; }
+}
